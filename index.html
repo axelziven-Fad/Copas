@@ -4,37 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CopyPaste.io</title>
-    <!-- Tailwind CSS (CDN) -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons (CDN) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SortableJS untuk Drag & Drop yang Smooth -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <script>
-        // Konfigurasi Tailwind untuk Dark Mode & Font
         tailwind.config = {
             darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] }
-                }
-            }
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
         }
     </script>
     
     <style>
-        body { 
-            transition: background-color 0.5s ease, color 0.5s ease; 
-        }
+        body { transition: background-color 0.5s ease, color 0.5s ease; }
         
         /* Gen Z Smooth Animations */
-        .card-enter { 
-            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
-        }
-        .card-exit { 
-            animation: popOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
-        }
+        .card-enter { animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .card-exit { animation: popOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         
         @keyframes popIn {
             0% { opacity: 0; transform: scale(0.9) translateY(20px); }
@@ -45,12 +36,8 @@
             100% { opacity: 0; transform: scale(0.9) translateY(-20px); }
         }
         
-        .toast-enter { 
-            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; 
-        }
-        .toast-exit { 
-            animation: slideDown 0.3s forwards; 
-        }
+        .toast-enter { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .toast-exit { animation: slideDown 0.3s forwards; }
         
         @keyframes slideUp {
             0% { opacity: 0; transform: translate(-50%, 20px) scale(0.9); }
@@ -61,16 +48,15 @@
             100% { opacity: 0; transform: translate(-50%, 20px) scale(0.9); }
         }
 
-        /* Custom Scrollbar for textareas */
+        /* Custom Scrollbar */
         textarea::-webkit-scrollbar { width: 6px; }
         textarea::-webkit-scrollbar-track { background: transparent; }
-        textarea::-webkit-scrollbar-thumb { 
-            background: rgba(156, 163, 175, 0.3); 
-            border-radius: 10px; 
-        }
-        textarea::-webkit-scrollbar-thumb:hover {
-            background: rgba(156, 163, 175, 0.6); 
-        }
+        textarea::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.3); border-radius: 10px; }
+        textarea::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.6); }
+
+        /* Drag & Drop Styles */
+        .sortable-ghost { opacity: 0.4; transform: scale(0.95); }
+        .sortable-drag { cursor: grabbing !important; }
     </style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 dark:bg-black dark:text-white min-h-screen">
@@ -108,7 +94,6 @@
 
     <!-- Main Content -->
     <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
         <!-- Mobile Search -->
         <div class="sm:hidden mb-6 relative">
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400"></i>
@@ -118,9 +103,7 @@
         <!-- Stats & Clear All -->
         <div id="stats-container" class="flex items-center justify-between mb-6 hidden">
             <p id="stats-text" class="text-sm text-zinc-500 dark:text-zinc-400 font-medium"></p>
-            <button id="clear-all-btn" class="text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors">
-                Clear All
-            </button>
+            <button id="clear-all-btn" class="text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors">Clear All</button>
         </div>
 
         <!-- Cards Grid -->
@@ -132,9 +115,7 @@
                 <i data-lucide="sparkles" class="w-10 h-10 text-zinc-400 dark:text-zinc-600"></i>
             </div>
             <h2 class="text-2xl font-bold mb-2">It's quiet here...</h2>
-            <p class="text-zinc-500 dark:text-zinc-400 max-w-sm mb-8">
-                Create your first snippet to start saving text. It will be securely stored in your browser.
-            </p>
+            <p class="text-zinc-500 dark:text-zinc-400 max-w-sm mb-8">Create your first snippet to start saving text. It will be securely stored in your browser.</p>
             <button id="add-btn-empty" class="flex items-center gap-2 bg-zinc-900 dark:bg-white text-white dark:text-black px-6 py-3 rounded-full font-medium hover:scale-105 active:scale-95 transition-all shadow-xl">
                 <i data-lucide="plus" class="w-5 h-5"></i>
                 <span>Create Snippet</span>
@@ -159,82 +140,77 @@
 
     <!-- Application Logic -->
     <script>
-        // --- State Management ---
-        const COLORS = [
-            'bg-zinc-900', 'bg-blue-950', 'bg-emerald-950', 
-            'bg-rose-950', 'bg-purple-950', 'bg-amber-950'
-        ];
-        
-        let cards = JSON.parse(localStorage.getItem('copypaste-cards')) || [
-            { id: Date.now().toString(), text: 'Hello, World!', color: 'bg-zinc-900' }
-        ];
-        
+        const COLORS = ['bg-zinc-900', 'bg-blue-950', 'bg-emerald-950', 'bg-rose-950', 'bg-purple-950', 'bg-amber-950'];
+        let cards = JSON.parse(localStorage.getItem('copypaste-cards')) || [{ id: Date.now().toString(), text: 'Hello, World!', color: 'bg-zinc-900' }];
         let isDarkMode = JSON.parse(localStorage.getItem('copypaste-theme'));
-        if (isDarkMode === null) isDarkMode = true; // Default to dark mode
-        
+        if (isDarkMode === null) isDarkMode = true;
         let searchQuery = '';
+        let sortableInstance = null;
 
-        // --- DOM Elements ---
-        const cardsContainer = document.getElementById('cards-container');
-        const searchInput = document.getElementById('search-input');
-        const searchInputMobile = document.getElementById('search-input-mobile');
-        const themeToggle = document.getElementById('theme-toggle');
-        const themeIcon = document.getElementById('theme-icon');
-        const addBtn = document.getElementById('add-btn');
-        const addBtnEmpty = document.getElementById('add-btn-empty');
-        const emptyState = document.getElementById('empty-state');
-        const noResultsState = document.getElementById('no-results-state');
-        const noResultsText = document.getElementById('no-results-text');
-        const statsContainer = document.getElementById('stats-container');
-        const statsText = document.getElementById('stats-text');
-        const clearAllBtn = document.getElementById('clear-all-btn');
-        const toast = document.getElementById('toast');
-        const toastMsg = document.getElementById('toast-msg');
+        const els = {
+            cardsContainer: document.getElementById('cards-container'),
+            searchInput: document.getElementById('search-input'),
+            searchInputMobile: document.getElementById('search-input-mobile'),
+            themeToggle: document.getElementById('theme-toggle'),
+            themeIcon: document.getElementById('theme-icon'),
+            addBtn: document.getElementById('add-btn'),
+            addBtnEmpty: document.getElementById('add-btn-empty'),
+            emptyState: document.getElementById('empty-state'),
+            noResultsState: document.getElementById('no-results-state'),
+            noResultsText: document.getElementById('no-results-text'),
+            statsContainer: document.getElementById('stats-container'),
+            statsText: document.getElementById('stats-text'),
+            clearAllBtn: document.getElementById('clear-all-btn'),
+            toast: document.getElementById('toast'),
+            toastMsg: document.getElementById('toast-msg')
+        };
 
-        // --- Initialization ---
-        function init() {
-            applyTheme();
-            renderCards();
-            setupEventListeners();
+        function init() { 
+            applyTheme(); 
+            renderCards(); 
+            setupEventListeners(); 
+            initSortable();
         }
 
-        // --- Core Functions ---
-        function saveCards() {
-            localStorage.setItem('copypaste-cards', JSON.stringify(cards));
-        }
+        function saveCards() { localStorage.setItem('copypaste-cards', JSON.stringify(cards)); }
 
         function applyTheme() {
-            if (isDarkMode) {
-                document.documentElement.classList.add('dark');
-                themeIcon.setAttribute('data-lucide', 'sun');
-            } else {
-                document.documentElement.classList.remove('dark');
-                themeIcon.setAttribute('data-lucide', 'moon');
-            }
+            document.documentElement.classList.toggle('dark', isDarkMode);
+            els.themeIcon.setAttribute('data-lucide', isDarkMode ? 'sun' : 'moon');
             localStorage.setItem('copypaste-theme', JSON.stringify(isDarkMode));
-            lucide.createIcons(); // Re-render icons
+            lucide.createIcons();
+        }
+
+        function initSortable() {
+            sortableInstance = new Sortable(els.cardsContainer, {
+                handle: '.drag-handle', // Hanya bisa di-drag dari icon grip
+                animation: 200,
+                ghostClass: 'sortable-ghost',
+                easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                onEnd: function (evt) {
+                    // Update urutan array berdasarkan drag & drop
+                    const oldIndex = evt.oldIndex;
+                    const newIndex = evt.newIndex;
+                    
+                    if (oldIndex !== newIndex) {
+                        const movedItem = cards.splice(oldIndex, 1)[0];
+                        cards.splice(newIndex, 0, movedItem);
+                        saveCards();
+                    }
+                }
+            });
         }
 
         function addCard() {
-            const newCard = {
-                id: Date.now().toString(),
-                text: '',
-                color: COLORS[Math.floor(Math.random() * COLORS.length)]
-            };
-            cards.unshift(newCard);
-            searchQuery = '';
-            searchInput.value = '';
-            searchInputMobile.value = '';
-            saveCards();
-            renderCards();
+            cards.unshift({ id: Date.now().toString(), text: '', color: COLORS[Math.floor(Math.random() * COLORS.length)] });
+            searchQuery = els.searchInput.value = els.searchInputMobile.value = '';
+            saveCards(); renderCards();
         }
 
         function updateCardText(id, text) {
             const card = cards.find(c => c.id === id);
             if (card) {
-                card.text = text;
-                saveCards();
-                // Update character count dynamically without re-rendering everything
+                card.text = text; saveCards();
                 const charCountEl = document.getElementById(`char-count-${id}`);
                 if (charCountEl) charCountEl.textContent = `${text.length} chars`;
             }
@@ -243,184 +219,106 @@
         function changeCardColor(id) {
             const card = cards.find(c => c.id === id);
             if (card) {
-                const currentIndex = COLORS.indexOf(card.color);
-                const nextIndex = (currentIndex + 1) % COLORS.length;
-                card.color = COLORS[nextIndex];
-                saveCards();
-                renderCards();
+                card.color = COLORS[(COLORS.indexOf(card.color) + 1) % COLORS.length];
+                saveCards(); renderCards();
             }
         }
 
         function deleteCard(id) {
             const cardEl = document.getElementById(`card-${id}`);
             if (cardEl) {
-                // Play exit animation
-                cardEl.classList.remove('card-enter');
-                cardEl.classList.add('card-exit');
-                
-                // Wait for animation to finish before removing from state
-                setTimeout(() => {
-                    cards = cards.filter(c => c.id !== id);
-                    saveCards();
-                    renderCards();
-                }, 300);
+                cardEl.classList.replace('card-enter', 'card-exit');
+                setTimeout(() => { cards = cards.filter(c => c.id !== id); saveCards(); renderCards(); }, 300);
             }
         }
 
         function clearAll() {
-            if (confirm('Are you sure you want to delete all snippets?')) {
-                cards = [];
-                saveCards();
-                renderCards();
-            }
+            if (confirm('Are you sure you want to delete all snippets?')) { cards = []; saveCards(); renderCards(); }
         }
 
         async function copyToClipboard(text) {
             if (!text) return;
-            try {
-                await navigator.clipboard.writeText(text);
-                showToast('Copied to clipboard! ✨');
-            } catch (err) {
-                showToast('Failed to copy 😢');
-            }
+            try { await navigator.clipboard.writeText(text); showToast('Copied to clipboard! ✨'); } 
+            catch (err) { showToast('Failed to copy 😢'); }
         }
 
         function showToast(msg) {
-            toastMsg.textContent = msg;
-            toast.classList.remove('hidden', 'toast-exit');
-            toast.classList.add('toast-enter');
-            
+            els.toastMsg.textContent = msg;
+            els.toast.classList.remove('hidden', 'toast-exit');
+            els.toast.classList.add('toast-enter');
             setTimeout(() => {
-                toast.classList.remove('toast-enter');
-                toast.classList.add('toast-exit');
-                setTimeout(() => toast.classList.add('hidden'), 300);
+                els.toast.classList.replace('toast-enter', 'toast-exit');
+                setTimeout(() => els.toast.classList.add('hidden'), 300);
             }, 2000);
         }
 
-        // --- Rendering ---
         function renderCards() {
-            const filteredCards = cards.filter(card => 
-                card.text.toLowerCase().includes(searchQuery.toLowerCase())
-            );
+            const filtered = cards.filter(c => c.text.toLowerCase().includes(searchQuery.toLowerCase()));
+            
+            els.emptyState.classList.toggle('hidden', cards.length > 0);
+            els.emptyState.classList.toggle('flex', cards.length === 0);
+            
+            els.noResultsState.classList.toggle('hidden', cards.length === 0 || filtered.length > 0);
+            els.noResultsState.classList.toggle('flex', cards.length > 0 && filtered.length === 0);
+            if (cards.length > 0 && filtered.length === 0) els.noResultsText.textContent = `We couldn't find anything matching "${searchQuery}"`;
+            
+            els.cardsContainer.classList.toggle('hidden', cards.length === 0 || filtered.length === 0);
+            els.statsContainer.classList.toggle('hidden', cards.length === 0 || filtered.length === 0);
+            els.statsContainer.classList.toggle('flex', cards.length > 0 && filtered.length > 0);
+            if (filtered.length > 0) els.statsText.textContent = `${filtered.length} snippet${filtered.length === 1 ? '' : 's'}`;
 
-            // Update UI States based on data
-            if (cards.length === 0) {
-                emptyState.classList.remove('hidden');
-                emptyState.classList.add('flex');
-                cardsContainer.classList.add('hidden');
-                statsContainer.classList.add('hidden');
-                noResultsState.classList.add('hidden');
-                noResultsState.classList.remove('flex');
-            } else if (filteredCards.length === 0) {
-                emptyState.classList.add('hidden');
-                emptyState.classList.remove('flex');
-                cardsContainer.classList.add('hidden');
-                statsContainer.classList.add('hidden');
-                noResultsState.classList.remove('hidden');
-                noResultsState.classList.add('flex');
-                noResultsText.textContent = `We couldn't find anything matching "${searchQuery}"`;
-            } else {
-                emptyState.classList.add('hidden');
-                emptyState.classList.remove('flex');
-                noResultsState.classList.add('hidden');
-                noResultsState.classList.remove('flex');
-                cardsContainer.classList.remove('hidden');
-                statsContainer.classList.remove('hidden');
-                statsContainer.classList.add('flex');
-                statsText.textContent = `${filteredCards.length} snippet${filteredCards.length === 1 ? '' : 's'}`;
-            }
-
-            cardsContainer.innerHTML = '';
-
-            filteredCards.forEach(card => {
+            els.cardsContainer.innerHTML = '';
+            filtered.forEach(card => {
+                const innerBg = isDarkMode ? 'bg-black/40 backdrop-blur-sm' : 'bg-transparent';
+                const colorClass = isDarkMode ? card.color : 'bg-white border border-zinc-200 shadow-sm';
+                
                 const cardEl = document.createElement('div');
                 cardEl.id = `card-${card.id}`;
-                
-                // Apply color class if dark mode, else default light mode styling
-                const colorClass = isDarkMode ? card.color : 'bg-white border border-zinc-200 shadow-sm';
+                cardEl.setAttribute('data-id', card.id);
                 cardEl.className = `group relative rounded-3xl p-1 transition-all duration-300 hover:shadow-2xl card-enter ${colorClass}`;
-                
-                const innerBg = isDarkMode ? 'bg-black/40 backdrop-blur-sm' : 'bg-transparent';
-                
                 cardEl.innerHTML = `
                     <div class="h-full rounded-[20px] p-4 flex flex-col gap-3 ${innerBg}">
                         <div class="flex items-center justify-between opacity-50 group-hover:opacity-100 transition-opacity">
-                            <button class="cursor-grab active:cursor-grabbing p-1 hover:bg-zinc-200 dark:hover:bg-white/10 rounded-md transition-colors">
-                                <i data-lucide="grip-vertical" class="w-4 h-4"></i>
-                            </button>
+                            <button class="drag-handle cursor-grab active:cursor-grabbing p-1 hover:bg-zinc-200 dark:hover:bg-white/10 rounded-md transition-colors"><i data-lucide="grip-vertical" class="w-4 h-4 pointer-events-none"></i></button>
                             <div class="flex items-center gap-1">
-                                <button onclick="changeCardColor('${card.id}')" class="p-1.5 hover:bg-zinc-200 dark:hover:bg-white/10 rounded-md transition-colors" title="Change Color">
-                                    <i data-lucide="palette" class="w-4 h-4"></i>
-                                </button>
-                                <button onclick="deleteCard('${card.id}')" class="p-1.5 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-500 rounded-md transition-colors" title="Delete Snippet">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                <button onclick="changeCardColor('${card.id}')" class="p-1.5 hover:bg-zinc-200 dark:hover:bg-white/10 rounded-md transition-colors" title="Change Color"><i data-lucide="palette" class="w-4 h-4"></i></button>
+                                <button onclick="deleteCard('${card.id}')" class="p-1.5 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-500 rounded-md transition-colors" title="Delete Snippet"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                             </div>
                         </div>
-
-                        <textarea 
-                            id="textarea-${card.id}"
-                            placeholder="Type or paste something here..."
-                            class="flex-1 w-full min-h-[120px] bg-transparent resize-none outline-none text-base placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-                        ></textarea>
-
+                        <textarea id="textarea-${card.id}" placeholder="Type or paste something here..." class="flex-1 w-full min-h-[120px] bg-transparent resize-none outline-none text-base placeholder:text-zinc-400 dark:placeholder:text-zinc-500"></textarea>
                         <div class="flex items-center justify-between mt-auto pt-2">
-                            <span id="char-count-${card.id}" class="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
-                                ${card.text.length} chars
-                            </span>
-                            <button onclick="copyCardText('${card.id}')" class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 active:scale-95 transition-all font-medium text-sm">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                                Copy
-                            </button>
+                            <span id="char-count-${card.id}" class="text-xs text-zinc-400 dark:text-zinc-500 font-mono">${card.text.length} chars</span>
+                            <button onclick="copyCardText('${card.id}')" class="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/20 active:scale-95 transition-all font-medium text-sm"><i data-lucide="copy" class="w-4 h-4"></i> Copy</button>
                         </div>
-                    </div>
-                `;
-                cardsContainer.appendChild(cardEl);
-
-                // Set textarea value and listener
+                    </div>`;
+                els.cardsContainer.appendChild(cardEl);
+                
                 const textarea = document.getElementById(`textarea-${card.id}`);
                 textarea.value = card.text;
                 textarea.addEventListener('input', (e) => updateCardText(card.id, e.target.value));
             });
-
-            // Re-initialize icons for newly added elements
             lucide.createIcons();
+
+            // Disable drag & drop saat sedang mencari (search) agar urutan tidak kacau
+            if (sortableInstance) {
+                sortableInstance.option("disabled", searchQuery.length > 0);
+            }
         }
 
-        // Global wrappers for inline onclick handlers in the HTML string
         window.changeCardColor = changeCardColor;
         window.deleteCard = deleteCard;
-        window.copyCardText = (id) => {
-            const card = cards.find(c => c.id === id);
-            if (card) copyToClipboard(card.text);
-        };
+        window.copyCardText = (id) => { const card = cards.find(c => c.id === id); if (card) copyToClipboard(card.text); };
 
-        // --- Event Listeners ---
         function setupEventListeners() {
-            themeToggle.addEventListener('click', () => {
-                isDarkMode = !isDarkMode;
-                applyTheme();
-                renderCards(); // Re-render to apply correct color classes
-            });
-
-            addBtn.addEventListener('click', addCard);
-            addBtnEmpty.addEventListener('click', addCard);
-            clearAllBtn.addEventListener('click', clearAll);
-
-            searchInput.addEventListener('input', (e) => {
-                searchQuery = e.target.value;
-                searchInputMobile.value = searchQuery;
-                renderCards();
-            });
-
-            searchInputMobile.addEventListener('input', (e) => {
-                searchQuery = e.target.value;
-                searchInput.value = searchQuery;
-                renderCards();
-            });
+            els.themeToggle.addEventListener('click', () => { isDarkMode = !isDarkMode; applyTheme(); renderCards(); });
+            els.addBtn.addEventListener('click', addCard);
+            els.addBtnEmpty.addEventListener('click', addCard);
+            els.clearAllBtn.addEventListener('click', clearAll);
+            const handleSearch = (e) => { searchQuery = els.searchInput.value = els.searchInputMobile.value = e.target.value; renderCards(); };
+            els.searchInput.addEventListener('input', handleSearch);
+            els.searchInputMobile.addEventListener('input', handleSearch);
         }
 
-        // Start the app
         init();
     </script>
 </body>
